@@ -5,7 +5,7 @@
 //| BasketTPMoney after the strategy's own target distance (points).  |
 //+------------------------------------------------------------------+
 #property copyright "Amin"
-#property version   "2.00"
+#property version   "2.10"
 #property strict
 #include <Trade\Trade.mqh>
 
@@ -37,96 +37,84 @@ enum ENUM_TRADE_MODE
 };
 
 //=== تنظیمات ربات ===
-input group "۱) استراتژی"
-input ENUM_TRADE_MODE TradeMode    = MODE_MANUAL;      // حالت ربات (۱ تا ۴)
+ENUM_TRADE_MODE TradeMode    = MODE_MANUAL;      // حالت ربات (۱ تا ۴)
 
-input group "۲) حجم ورود اول"
-input ENUM_LOT_MODE LotMode    = LOT_MANUAL; // روش تعیین لات اول
-input double LotsInit          = 0.01;   // لات اول (روش دستی)
-input double BalancePerStep    = 2000.0; // روش بالانس: به ازای هر این مقدار بالانس
-input double LotPerStep        = 0.01;   // روش بالانس: این مقدار لات
-input bool   ScaleByFirstLot   = true;   // مبالغ و سقف لات متناسب با لات اول
+ENUM_LOT_MODE LotMode    = LOT_MANUAL; // روش تعیین لات اول
+double LotsInit          = 0.01;   // لات اول (روش دستی)
+double BalancePerStep    = 2000.0; // روش بالانس: به ازای هر این مقدار بالانس
+double LotPerStep        = 0.01;   // روش بالانس: این مقدار لات
+bool   ScaleByFirstLot   = true;   // مبالغ و سقف لات متناسب با لات اول
 
-input group "۳) سبد: حد سود و سقف‌ها"
-input double BasketTPMoney     = 1.5;    // بستن سبد در این سود (واحد حساب)
-input int    MaxLayers         = 12;     // حداکثر تعداد پوزیشن
-input double MaxTotalLots      = 1.00;   // حداکثر مجموع لات
-input bool   UseMarginBoost    = false;  // با افت مارجین لول، تارگت هج و کراس بزرگ‌تر شود
-input double MarginBoostLevel  = 2000.0; // وقتی مارجین لول برابر یا کمتر از این (%) شد
-input double MarginBoostFactor = 2.0;    // تارگت (پوینت) در این ضریب ضرب شود تا بسته شدن سبد
-input bool   UseHedgeStopOnMargin = false; // حالت ۴: با افت مارجین لول، هج متوقف و فقط کراس ادامه دهد
-input double HedgeStopMarginLevel = 2000.0; // وقتی مارجین لول برابر یا کمتر از این (%) شد
+double BasketTPMoney     = 1.5;    // بستن سبد در این سود (واحد حساب)
+int    MaxLayers         = 12;     // حداکثر تعداد پوزیشن
+double MaxTotalLots      = 1.00;   // حداکثر مجموع لات
+bool   UseMarginBoost    = false;  // با افت مارجین لول، تارگت هج و کراس بزرگ‌تر شود
+double MarginBoostLevel  = 2000.0; // وقتی مارجین لول برابر یا کمتر از این (%) شد
+double MarginBoostFactor = 2.0;    // تارگت (پوینت) در این ضریب ضرب شود تا بسته شدن سبد
+bool   UseHedgeStopOnMargin = false; // حالت ۴: با افت مارجین لول، هج متوقف و فقط کراس ادامه دهد
+double HedgeStopMarginLevel = 2000.0; // وقتی مارجین لول برابر یا کمتر از این (%) شد
 
-input group "۴) ورود اول هج خودکار (حالت ۲ و ۴)"
-input ENUM_FIRST_DIR FirstPosDir = FIRST_AGAINST_EMA; // جهت ورود اول نسبت به EMA
-input ENUM_TIMEFRAMES HedgeEMATF = PERIOD_CURRENT;    // تایم‌فریم EMA (جاری = تایم‌فریم چارت)
-input int    HedgeEMAPeriod    = 20;     // دوره EMA
+ENUM_FIRST_DIR FirstPosDir = FIRST_AGAINST_EMA; // جهت ورود اول نسبت به EMA
+ENUM_TIMEFRAMES HedgeEMATF = PERIOD_CURRENT;    // تایم‌فریم EMA (جاری = تایم‌فریم چارت)
+int    HedgeEMAPeriod    = 20;     // دوره EMA
 
-input group "۵) هج پله‌ای (حالت ۱، ۲ و ۴)"
-input int    Step1_Layers      = 6;      // پله ۱ تا پوزیشن شماره
-input int    Step1_Distance    = 200;    // فاصله پله ۱ (پوینت)
-input int    Step2_Layers      = 8;      // پله ۲ تا پوزیشن شماره
-input int    Step2_Distance    = 300;    // فاصله پله ۲ (پوینت)
-input int    Step3_Distance    = 500;    // فاصله پوزیشن‌های بعدی (پوینت)
-input int    HedgeTargetPoint  = 450;    // لات هر هج طوری که با این حرکت (پوینت) کل سبد به سود هدف برسد
+int    Step1_Layers      = 6;      // پله ۱ تا پوزیشن شماره
+int    Step1_Distance    = 200;    // فاصله پله ۱ (پوینت)
+int    Step2_Layers      = 8;      // پله ۲ تا پوزیشن شماره
+int    Step2_Distance    = 300;    // فاصله پله ۲ (پوینت)
+int    Step3_Distance    = 500;    // فاصله پوزیشن‌های بعدی (پوینت)
+int    HedgeTargetPoint  = 450;    // لات هر هج طوری که با این حرکت (پوینت) کل سبد به سود هدف برسد
 
-input group "۶) کراس EMA (حالت ۳ و ۴)"
-input ENUM_TIMEFRAMES CrossTF  = PERIOD_M5; // تایم‌فریم کراس
-input int    CrossEMAPeriod    = 20;     // دوره EMA
-input bool   UseCrossTrendFilter = true; // فقط کراس هم‌جهت با روند مجاز باشد
-input ENUM_TIMEFRAMES CrossTrendTF = PERIOD_M15; // تایم‌فریم روند
-input int    CrossTrendPeriod  = 200;    // دوره EMA روند (قیمت بالای آن = فقط BUY)
-input int    CrossTargetPoint  = 300;    // لات هر کراس طوری که با این حرکت (پوینت) کل سبد به سود هدف برسد
-input bool   UseCrossMinDistance = false; // فیلتر فاصله قیمت روشن باشد
-input int    CrossMinDistance  = 100;    // حداقل فاصله با آخرین پوزیشن سبد (پوینت)
-input bool   UseCrossMinTime   = false;  // فیلتر فاصله زمانی روشن باشد
-input int    CrossMinMinutes   = 5;      // حداقل دقیقه از آخرین ورود کراس
+ENUM_TIMEFRAMES CrossTF  = PERIOD_M5; // تایم‌فریم کراس
+int    CrossEMAPeriod    = 20;     // دوره EMA
+bool   UseCrossTrendFilter = true; // فقط کراس هم‌جهت با روند مجاز باشد
+ENUM_TIMEFRAMES CrossTrendTF = PERIOD_M15; // تایم‌فریم روند
+int    CrossTrendPeriod  = 200;    // دوره EMA روند (قیمت بالای آن = فقط BUY)
+int    CrossTargetPoint  = 300;    // لات هر کراس طوری که با این حرکت (پوینت) کل سبد به سود هدف برسد
+bool   UseCrossMinDistance = false; // فیلتر فاصله قیمت روشن باشد
+int    CrossMinDistance  = 100;    // حداقل فاصله با آخرین پوزیشن سبد (پوینت)
+bool   UseCrossMinTime   = false;  // فیلتر فاصله زمانی روشن باشد
+int    CrossMinMinutes   = 5;      // حداقل دقیقه از آخرین ورود کراس
 
-input group "۷) ساعت کاری ورود خودکار (حالت ۲ تا ۴، ساعت سیستم)"
-input bool   UseSessionFilter  = false;  // فیلتر ساعت روشن باشد
-input int    Session1StartHour = 8;      // بازه ۱: ساعت شروع
-input int    Session1StartMin  = 0;      // بازه ۱: دقیقه شروع
-input int    Session1EndHour   = 13;     // بازه ۱: ساعت پایان
-input int    Session1EndMin    = 0;      // بازه ۱: دقیقه پایان
-input int    Session2StartHour = 16;     // بازه ۲: ساعت شروع
-input int    Session2StartMin  = 0;      // بازه ۲: دقیقه شروع
-input int    Session2EndHour   = 20;     // بازه ۲: ساعت پایان
-input int    Session2EndMin    = 0;      // بازه ۲: دقیقه پایان
+bool   UseSessionFilter  = false;  // فیلتر ساعت روشن باشد
+int    Session1StartHour = 8;      // بازه ۱: ساعت شروع
+int    Session1StartMin  = 0;      // بازه ۱: دقیقه شروع
+int    Session1EndHour   = 13;     // بازه ۱: ساعت پایان
+int    Session1EndMin    = 0;      // بازه ۱: دقیقه پایان
+int    Session2StartHour = 16;     // بازه ۲: ساعت شروع
+int    Session2StartMin  = 0;      // بازه ۲: دقیقه شروع
+int    Session2EndHour   = 20;     // بازه ۲: ساعت پایان
+int    Session2EndMin    = 0;      // بازه ۲: دقیقه پایان
 
-input group "۸) هدف سود روزانه (۰ = خاموش)"
-input double DailyProfitMoney     = 0.0;  // هدف روزانه (مبلغ)
-input double DailyProfitPercent   = 0.0;  // هدف روزانه (درصد بالانس اول روز)
-input bool   HaltAfterDailyTarget = true; // بعد از هدف، تا فردا متوقف شود
+double DailyProfitMoney     = 0.0;  // هدف روزانه (مبلغ)
+double DailyProfitPercent   = 0.0;  // هدف روزانه (درصد بالانس اول روز)
+bool   HaltAfterDailyTarget = true; // بعد از هدف، تا فردا متوقف شود
 
-input group "۹) محافظ ضرر: بستن همه (۰ = خاموش)"
-input double MaxLossMoney         = 0.0;   // ضرر شناور سبد (مبلغ)
-input double MaxLossPercent       = 20.0;  // ضرر شناور سبد (درصد بالانس)
-input double DailyLossLimit       = 0.0;   // ضرر امروز، بسته و باز (مبلغ)
-input double MinEquity            = 0.0;   // اکوییتی برابر یا کمتر از
-input bool   UseEmergencyClose   = false; // بستن اضطراری: با افت مارجین لول همه پوزیشن‌ها (با ضرر) بسته شوند
-input double EmergencyMarginLevel = 120.0; // سطح بستن اضطراری: مارجین لول برابر یا کمتر از (%)
-input bool   HaltAfterRiskClose   = true;  // بعد از بستن ریسکی تا فردا متوقف
-input double MaxDrawdownPercent   = 0.0;   // افت اکوییتی از سقف (%)
-input ENUM_DD_PERIOD MaxDrawdownPeriod = DD_WEEK; // بازه افت (توقف تا پایان بازه)
-input bool   SaveDDReport         = true;  // ذخیره گزارش افت در CSV
+double MaxLossMoney         = 0.0;   // ضرر شناور سبد (مبلغ)
+double MaxLossPercent       = 20.0;  // ضرر شناور سبد (درصد بالانس)
+double DailyLossLimit       = 0.0;   // ضرر امروز، بسته و باز (مبلغ)
+double MinEquity            = 0.0;   // اکوییتی برابر یا کمتر از
+bool   UseEmergencyClose   = false; // بستن اضطراری: با افت مارجین لول همه پوزیشن‌ها (با ضرر) بسته شوند
+double EmergencyMarginLevel = 120.0; // سطح بستن اضطراری: مارجین لول برابر یا کمتر از (%)
+bool   HaltAfterRiskClose   = true;  // بعد از بستن ریسکی تا فردا متوقف
+double MaxDrawdownPercent   = 0.0;   // افت اکوییتی از سقف (%)
+ENUM_DD_PERIOD MaxDrawdownPeriod = DD_WEEK; // بازه افت (توقف تا پایان بازه)
+bool   SaveDDReport         = true;  // ذخیره گزارش افت در CSV
 
-input group "۱۰) قفل حساب برای جلوگیری از مارجین کال"
-input bool   UseMarginLock     = true;   // با افت مارجین لول، سود و زیان سبد قفل شود
-input double MarginLockLevel   = 150.0;  // مارجین لول برابر یا کمتر از این (%): پوزیشن مخالف هم‌حجم + توقف کامل (باید بالاتر از سطح بستن اضطراری باشد)
+bool   UseMarginLock     = true;   // با افت مارجین لول، سود و زیان سبد قفل شود
+double MarginLockLevel   = 150.0;  // مارجین لول برابر یا کمتر از این (%): پوزیشن مخالف هم‌حجم + توقف کامل (باید بالاتر از سطح بستن اضطراری باشد)
 
-input group "۱۱) شرایط ارسال سفارش"
-input int    MaxSpreadPoints   = 60;     // اسپرد بیشتر: توقف ورود خودکار و هج
-input double MinMarginLevel    = 300.0;  // مارجین لول کمتر: توقف افزودن پوزیشن
-input int    Slippage          = 30;     // حداکثر لغزش (پوینت)
-input int    ID                = 2201;   // مجیک نامبر سفارش‌ها
+int    MaxSpreadPoints   = 60;     // اسپرد بیشتر: توقف ورود خودکار و هج
+double MinMarginLevel    = 300.0;  // مارجین لول کمتر: توقف افزودن پوزیشن
+int    Slippage          = 30;     // حداکثر لغزش (پوینت)
+int    ID                = 2201;   // مجیک نامبر سفارش‌ها
 
-input group "۱۲) هشدار و پنل"
-input bool   UseAlert          = true;    // هشدار در ترمینال
-input bool   UsePush           = true;    // نوتیفیکیشن موبایل
-input bool   AutoNotify        = false;   // حالت ۲ تا ۴: هشدار باز و بسته شدن
-input int    PanelX            = 10;      // موقعیت افقی اولیه پنل
-input int    PanelY            = 20;      // موقعیت عمودی اولیه پنل
-input color  BELineColor       = clrGold; // رنگ خط سر به سر
+bool   UseAlert          = true;    // هشدار در ترمینال
+bool   UsePush           = true;    // نوتیفیکیشن موبایل
+bool   AutoNotify        = false;   // حالت ۲ تا ۴: هشدار باز و بسته شدن
+int    PanelX            = 10;      // موقعیت افقی اولیه پنل
+int    PanelY            = 20;      // موقعیت عمودی اولیه پنل
+color  BELineColor       = clrGold; // رنگ خط سر به سر
 
 const string CommentStr = "ZX"; // order comment prefix (internal)
 bool AutoCounterMode = false, CrossMode = false, EnableStepHedge = true; // از TradeMode
@@ -187,10 +175,19 @@ int      g_px, g_py;
 string   g_names[];
 int      g_ox[];
 int      g_oy[];
+int      g_page[];
+int      g_tab = 0;
+int      g_rebuildPage = 0;
+string   CPFX = "";
+int      g_tfList[9];
+color    g_clrList[7];
+string   g_clrName[7];
 
 //+------------------------------------------------------------------+
 int OnInit()
 {
+   CPFX = "ZYNOX_CFG_" + _Symbol + "_";
+   LoadSettings();
    AutoCounterMode = (TradeMode == MODE_AUTO_HEDGE || TradeMode == MODE_BOTH);
    CrossMode       = (TradeMode == MODE_CROSS || TradeMode == MODE_BOTH);
    EnableStepHedge = (TradeMode != MODE_CROSS);
@@ -1117,21 +1114,129 @@ void Run()
 }
 
 void OnTick() { Run(); }
-void OnTimer() { CalcClosedToday(); Run(); if(g_ddDirty) SaveDD(); }
+void OnTimer()
+{
+   CalcClosedToday();
+   Run();
+   if(g_ddDirty) SaveDD();
+   if(g_rebuildPage > 0) { int pg = g_rebuildPage; g_rebuildPage = 0; RebuildPage(pg); }
+}
 
 //+------------------------------------------------------------------+
-// PANEL
+// SETTINGS + PANEL: runtime-editable parameters with tabbed UI
+// Trading logic is unchanged; parameters are stored in terminal global variables.
 //+------------------------------------------------------------------+
-void AddItem(string name, int ox, int oy)
+const int PANEL_W = 560;
+const int PANEL_H = 444;
+const int TAB_COUNT = 9;
+
+//+------------------------------------------------------------------+
+// Settings storage
+//+------------------------------------------------------------------+
+double GVGetD(string name, double def)
+{
+   string k = CPFX + name;
+   if(GlobalVariableCheck(k)) return GlobalVariableGet(k);
+   GlobalVariableSet(k, def);
+   return def;
+}
+long GVGetL(string name, long def)
+{
+   string k = CPFX + name;
+   if(GlobalVariableCheck(k)) return (long)GlobalVariableGet(k);
+   GlobalVariableSet(k, (double)def);
+   return def;
+}
+bool GVGetB(string name, bool def) { return GVGetL(name, def ? 1 : 0) != 0; }
+void GVSetD(string name, double v) { GlobalVariableSet(CPFX + name, v); }
+void GVSetL(string name, long v)   { GlobalVariableSet(CPFX + name, (double)v); }
+void GVSetB(string name, bool v)   { GVSetL(name, v ? 1 : 0); }
+
+void LoadSettings()
+{
+   TradeMode = (ENUM_TRADE_MODE)GVGetL("TradeMode", (long)TradeMode);
+   LotMode = (ENUM_LOT_MODE)GVGetL("LotMode", (long)LotMode);
+   LotsInit = GVGetD("LotsInit", LotsInit);
+   BalancePerStep = GVGetD("BalancePerStep", BalancePerStep);
+   LotPerStep = GVGetD("LotPerStep", LotPerStep);
+   ScaleByFirstLot = GVGetB("ScaleByFirstLot", ScaleByFirstLot);
+   BasketTPMoney = GVGetD("BasketTPMoney", BasketTPMoney);
+   MaxLayers = (int)GVGetL("MaxLayers", MaxLayers);
+   MaxTotalLots = GVGetD("MaxTotalLots", MaxTotalLots);
+   UseMarginBoost = GVGetB("UseMarginBoost", UseMarginBoost);
+   MarginBoostLevel = GVGetD("MarginBoostLevel", MarginBoostLevel);
+   MarginBoostFactor = GVGetD("MarginBoostFactor", MarginBoostFactor);
+   UseHedgeStopOnMargin = GVGetB("UseHedgeStopOnMargin", UseHedgeStopOnMargin);
+   HedgeStopMarginLevel = GVGetD("HedgeStopMarginLevel", HedgeStopMarginLevel);
+   FirstPosDir = (ENUM_FIRST_DIR)GVGetL("FirstPosDir", (long)FirstPosDir);
+   HedgeEMATF = (ENUM_TIMEFRAMES)GVGetL("HedgeEMATF", (long)HedgeEMATF);
+   HedgeEMAPeriod = (int)GVGetL("HedgeEMAPeriod", HedgeEMAPeriod);
+   Step1_Layers = (int)GVGetL("Step1_Layers", Step1_Layers);
+   Step1_Distance = (int)GVGetL("Step1_Distance", Step1_Distance);
+   Step2_Layers = (int)GVGetL("Step2_Layers", Step2_Layers);
+   Step2_Distance = (int)GVGetL("Step2_Distance", Step2_Distance);
+   Step3_Distance = (int)GVGetL("Step3_Distance", Step3_Distance);
+   HedgeTargetPoint = (int)GVGetL("HedgeTargetPoint", HedgeTargetPoint);
+   CrossTF = (ENUM_TIMEFRAMES)GVGetL("CrossTF", (long)CrossTF);
+   CrossEMAPeriod = (int)GVGetL("CrossEMAPeriod", CrossEMAPeriod);
+   UseCrossTrendFilter = GVGetB("UseCrossTrendFilter", UseCrossTrendFilter);
+   CrossTrendTF = (ENUM_TIMEFRAMES)GVGetL("CrossTrendTF", (long)CrossTrendTF);
+   CrossTrendPeriod = (int)GVGetL("CrossTrendPeriod", CrossTrendPeriod);
+   CrossTargetPoint = (int)GVGetL("CrossTargetPoint", CrossTargetPoint);
+   UseCrossMinDistance = GVGetB("UseCrossMinDistance", UseCrossMinDistance);
+   CrossMinDistance = (int)GVGetL("CrossMinDistance", CrossMinDistance);
+   UseCrossMinTime = GVGetB("UseCrossMinTime", UseCrossMinTime);
+   CrossMinMinutes = (int)GVGetL("CrossMinMinutes", CrossMinMinutes);
+   UseSessionFilter = GVGetB("UseSessionFilter", UseSessionFilter);
+   Session1StartHour = (int)GVGetL("Session1StartHour", Session1StartHour);
+   Session1StartMin = (int)GVGetL("Session1StartMin", Session1StartMin);
+   Session1EndHour = (int)GVGetL("Session1EndHour", Session1EndHour);
+   Session1EndMin = (int)GVGetL("Session1EndMin", Session1EndMin);
+   Session2StartHour = (int)GVGetL("Session2StartHour", Session2StartHour);
+   Session2StartMin = (int)GVGetL("Session2StartMin", Session2StartMin);
+   Session2EndHour = (int)GVGetL("Session2EndHour", Session2EndHour);
+   Session2EndMin = (int)GVGetL("Session2EndMin", Session2EndMin);
+   DailyProfitMoney = GVGetD("DailyProfitMoney", DailyProfitMoney);
+   DailyProfitPercent = GVGetD("DailyProfitPercent", DailyProfitPercent);
+   HaltAfterDailyTarget = GVGetB("HaltAfterDailyTarget", HaltAfterDailyTarget);
+   MaxLossMoney = GVGetD("MaxLossMoney", MaxLossMoney);
+   MaxLossPercent = GVGetD("MaxLossPercent", MaxLossPercent);
+   DailyLossLimit = GVGetD("DailyLossLimit", DailyLossLimit);
+   MinEquity = GVGetD("MinEquity", MinEquity);
+   UseEmergencyClose = GVGetB("UseEmergencyClose", UseEmergencyClose);
+   EmergencyMarginLevel = GVGetD("EmergencyMarginLevel", EmergencyMarginLevel);
+   HaltAfterRiskClose = GVGetB("HaltAfterRiskClose", HaltAfterRiskClose);
+   MaxDrawdownPercent = GVGetD("MaxDrawdownPercent", MaxDrawdownPercent);
+   MaxDrawdownPeriod = (ENUM_DD_PERIOD)GVGetL("MaxDrawdownPeriod", (long)MaxDrawdownPeriod);
+   SaveDDReport = GVGetB("SaveDDReport", SaveDDReport);
+   UseMarginLock = GVGetB("UseMarginLock", UseMarginLock);
+   MarginLockLevel = GVGetD("MarginLockLevel", MarginLockLevel);
+   MaxSpreadPoints = (int)GVGetL("MaxSpreadPoints", MaxSpreadPoints);
+   MinMarginLevel = GVGetD("MinMarginLevel", MinMarginLevel);
+   Slippage = (int)GVGetL("Slippage", Slippage);
+   ID = (int)GVGetL("ID", ID);
+   UseAlert = GVGetB("UseAlert", UseAlert);
+   UsePush = GVGetB("UsePush", UsePush);
+   AutoNotify = GVGetB("AutoNotify", AutoNotify);
+   PanelX = (int)GVGetL("PanelX", PanelX);
+   PanelY = (int)GVGetL("PanelY", PanelY);
+   BELineColor = (color)GVGetL("BELineColor", (long)BELineColor);
+}
+
+//+------------------------------------------------------------------+
+// UI helpers
+//+------------------------------------------------------------------+
+void RegItem(string name, int ox, int oy, int page)
 {
    int n = ArraySize(g_names);
    ArrayResize(g_names, n + 1);
    ArrayResize(g_ox, n + 1);
    ArrayResize(g_oy, n + 1);
-   g_names[n] = name; g_ox[n] = ox; g_oy[n] = oy;
+   ArrayResize(g_page, n + 1);
+   g_names[n] = name; g_ox[n] = ox; g_oy[n] = oy; g_page[n] = page;
 }
 
-void MakeLabel(string name, int ox, int oy)
+void MakeLabel(string name, int ox, int oy, int page)
 {
    string n = P + name;
    ObjectCreate(0, n, OBJ_LABEL, 0, 0, 0);
@@ -1142,10 +1247,10 @@ void MakeLabel(string name, int ox, int oy)
    ObjectSetInteger(0, n, OBJPROP_FONTSIZE, 9);
    ObjectSetInteger(0, n, OBJPROP_SELECTABLE, false);
    ObjectSetString(0, n, OBJPROP_TEXT, "");
-   AddItem(n, ox, oy);
+   RegItem(n, ox, oy, page);
 }
 
-void MakeButton(string name, string text, int ox, int oy, int w, color bg)
+void MakeButton(string name, string text, int ox, int oy, int w, int h, color bg, int page)
 {
    string n = P + name;
    ObjectCreate(0, n, OBJ_BUTTON, 0, 0, 0);
@@ -1153,73 +1258,51 @@ void MakeButton(string name, string text, int ox, int oy, int w, color bg)
    ObjectSetInteger(0, n, OBJPROP_XDISTANCE, g_px + ox);
    ObjectSetInteger(0, n, OBJPROP_YDISTANCE, g_py + oy);
    ObjectSetInteger(0, n, OBJPROP_XSIZE, w);
-   ObjectSetInteger(0, n, OBJPROP_YSIZE, 26);
+   ObjectSetInteger(0, n, OBJPROP_YSIZE, h);
    ObjectSetInteger(0, n, OBJPROP_BGCOLOR, bg);
    ObjectSetInteger(0, n, OBJPROP_COLOR, clrWhite);
    ObjectSetInteger(0, n, OBJPROP_FONTSIZE, 8);
    ObjectSetInteger(0, n, OBJPROP_SELECTABLE, false);
    ObjectSetString(0, n, OBJPROP_TEXT, text);
-   AddItem(n, ox, oy);
+   RegItem(n, ox, oy, page);
 }
 
-void CreatePanel()
+void MakeEdit(string name, int ox, int oy, int w, int page)
 {
-   ArrayResize(g_names, 0);
-   ArrayResize(g_ox, 0);
-   ArrayResize(g_oy, 0);
-   
-   string bg = P + "bg";
-   ObjectCreate(0, bg, OBJ_RECTANGLE_LABEL, 0, 0, 0);
-   ObjectSetInteger(0, bg, OBJPROP_CORNER, CORNER_LEFT_UPPER);
-   ObjectSetInteger(0, bg, OBJPROP_XDISTANCE, g_px);
-   ObjectSetInteger(0, bg, OBJPROP_YDISTANCE, g_py);
-   ObjectSetInteger(0, bg, OBJPROP_XSIZE, 340);
-   ObjectSetInteger(0, bg, OBJPROP_YSIZE, 415);
-   ObjectSetInteger(0, bg, OBJPROP_BGCOLOR, C'30,30,40');
-   ObjectSetInteger(0, bg, OBJPROP_BORDER_TYPE, BORDER_FLAT);
-   ObjectSetInteger(0, bg, OBJPROP_SELECTABLE, true);
-   ObjectSetInteger(0, bg, OBJPROP_SELECTED, false);
-   ObjectSetString(0, bg, OBJPROP_TOOLTIP, "Drag me");
-   AddItem(bg, 0, 0);
-   
-   MakeLabel("title", 10, 6);
-   MakeButton("buy", "BUY", 10, 28, 50, clrSeaGreen);
-   MakeButton("sell", "SELL", 65, 28, 50, clrFireBrick);
-   MakeButton("close", "CLOSE", 120, 28, 55, clrDimGray);
-   MakeButton("resume", "RESUME", 180, 28, 60, clrSteelBlue);
-   MakeButton("unlock", "UNLOCK", 245, 28, 60, clrDarkOrange);
-   
-   MakeLabel("l1", 10, 66);
-   MakeLabel("l2", 10, 86);
-   MakeLabel("l3", 10, 106);
-   MakeLabel("l4", 10, 126);
-   MakeLabel("l5", 10, 146);
-   MakeLabel("l6", 10, 170);
-   MakeLabel("l7", 10, 190);
-   MakeLabel("l8", 10, 214);
-   MakeLabel("l9", 10, 238);
-   MakeLabel("l10", 10, 262);
-   MakeLabel("l11", 10, 282);
-   MakeLabel("l12", 10, 302);
-   MakeLabel("l13", 10, 322);
-   MakeLabel("l14", 10, 342);
-   MakeLabel("l15", 10, 366);
-   MakeLabel("l16", 10, 386);
-   
-   ObjectSetString(0, P + "title", OBJPROP_TEXT, "ZYNOX v2.00 | Mode " + IntegerToString((int)TradeMode));
-   ObjectSetInteger(0, P + "title", OBJPROP_COLOR, clrSilver);
+   string n = P + name;
+   ObjectCreate(0, n, OBJ_EDIT, 0, 0, 0);
+   ObjectSetInteger(0, n, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+   ObjectSetInteger(0, n, OBJPROP_XDISTANCE, g_px + ox);
+   ObjectSetInteger(0, n, OBJPROP_YDISTANCE, g_py + oy);
+   ObjectSetInteger(0, n, OBJPROP_XSIZE, w);
+   ObjectSetInteger(0, n, OBJPROP_YSIZE, 20);
+   ObjectSetInteger(0, n, OBJPROP_BGCOLOR, C'45,45,60');
+   ObjectSetInteger(0, n, OBJPROP_COLOR, clrWhite);
+   ObjectSetInteger(0, n, OBJPROP_FONTSIZE, 9);
+   ObjectSetInteger(0, n, OBJPROP_SELECTABLE, true);
+   ObjectSetString(0, n, OBJPROP_TEXT, "");
+   RegItem(n, ox, oy, page);
 }
 
-void MoveAll()
+void SetStatus(string msg, color c)
 {
-   for(int i = 0; i < ArraySize(g_names); i++)
-   {
-      ObjectSetInteger(0, g_names[i], OBJPROP_XDISTANCE, g_px + g_ox[i]);
-      ObjectSetInteger(0, g_names[i], OBJPROP_YDISTANCE, g_py + g_oy[i]);
-   }
-   ChartRedraw();
+   ObjectSetString(0, P + "status", OBJPROP_TEXT, msg);
+   ObjectSetInteger(0, P + "status", OBJPROP_COLOR, c);
 }
 
+string NumText(double v)
+{
+   string s = DoubleToString(v, 8);
+   while(StringLen(s) > 0 && StringGetCharacter(s, StringLen(s) - 1) == '0')
+      s = StringSubstr(s, 0, StringLen(s) - 1);
+   if(StringLen(s) > 0 && StringGetCharacter(s, StringLen(s) - 1) == '.')
+      s = StringSubstr(s, 0, StringLen(s) - 1);
+   return (s == "") ? "0" : s;
+}
+
+//+------------------------------------------------------------------+
+// Original dashboard labels (unchanged)
+//+------------------------------------------------------------------+
 void SetText(string name, string text, color c = clrWhite)
 {
    ObjectSetString(0, P + name, OBJPROP_TEXT, text);
@@ -1312,20 +1395,469 @@ void UpdatePanel()
    ChartRedraw();
 }
 
+//+------------------------------------------------------------------+
+// Tab and value helpers
+//+------------------------------------------------------------------+
+string TabName(int i)
+{
+   if(i == 0) return "Main";
+   if(i == 1) return "Strategy";
+   if(i == 2) return "Lots";
+   if(i == 3) return "Basket";
+   if(i == 4) return "Hedge";
+   if(i == 5) return "Cross";
+   if(i == 6) return "Session";
+   if(i == 7) return "Risk";
+   return "System";
+}
+
+string TradeModeText()
+{
+   int m = (int)GVGetL("TradeMode", (long)TradeMode);
+   if(m == MODE_MANUAL) return "1 - Manual";
+   if(m == MODE_AUTO_HEDGE) return "2 - Auto Hedge";
+   if(m == MODE_CROSS) return "3 - Cross";
+   return "4 - Both";
+}
+string LotModeText()      { return (LotMode == LOT_MANUAL) ? "Manual" : "By Balance"; }
+string FirstPosDirText()  { return (FirstPosDir == FIRST_AGAINST_EMA) ? "Against EMA" : "With EMA"; }
+string DDPeriodText()
+{
+   if(MaxDrawdownPeriod == DD_DAY) return "Day";
+   if(MaxDrawdownPeriod == DD_WEEK) return "Week";
+   return "Month";
+}
+
+void InitLists()
+{
+   g_tfList[0] = PERIOD_CURRENT; g_tfList[1] = PERIOD_M1;  g_tfList[2] = PERIOD_M5;
+   g_tfList[3] = PERIOD_M15;     g_tfList[4] = PERIOD_M30; g_tfList[5] = PERIOD_H1;
+   g_tfList[6] = PERIOD_H4;      g_tfList[7] = PERIOD_D1;  g_tfList[8] = PERIOD_W1;
+   g_clrList[0] = clrGold;       g_clrName[0] = "Gold";
+   g_clrList[1] = clrRed;        g_clrName[1] = "Red";
+   g_clrList[2] = clrLime;       g_clrName[2] = "Lime";
+   g_clrList[3] = clrAqua;       g_clrName[3] = "Aqua";
+   g_clrList[4] = clrWhite;      g_clrName[4] = "White";
+   g_clrList[5] = clrYellow;     g_clrName[5] = "Yellow";
+   g_clrList[6] = clrDodgerBlue; g_clrName[6] = "Blue";
+}
+
+int NextTF(int cur)
+{
+   int idx = -1;
+   for(int i = 0; i < 9; i++) if(g_tfList[i] == cur) { idx = i; break; }
+   return g_tfList[(idx + 1) % 9];
+}
+
+string TFText(int tf)
+{
+   string s = EnumToString((ENUM_TIMEFRAMES)tf);
+   return StringSubstr(s, 7);
+}
+
+color NextColor(color cur)
+{
+   int idx = -1;
+   for(int i = 0; i < 7; i++) if(g_clrList[i] == cur) { idx = i; break; }
+   return g_clrList[(idx + 1) % 7];
+}
+
+string ColorText(color c)
+{
+   for(int i = 0; i < 7; i++) if(g_clrList[i] == c) return g_clrName[i];
+   return "Custom";
+}
+
+//+------------------------------------------------------------------+
+// Settings page rows
+//+------------------------------------------------------------------+
+void RowEdit(string name, string val, int y, int pg, bool rst = false)
+{
+   MakeLabel("l_" + name, 12, y, pg);
+   ObjectSetString(0, P + "l_" + name, OBJPROP_TEXT, name + (rst ? " *" : ""));
+   MakeEdit("e_" + name, 320, y - 2, 160, pg);
+   ObjectSetString(0, P + "e_" + name, OBJPROP_TEXT, val);
+}
+
+void RowButton(string name, string val, int y, int pg, bool rst = false)
+{
+   MakeLabel("l_" + name, 12, y, pg);
+   ObjectSetString(0, P + "l_" + name, OBJPROP_TEXT, name + (rst ? " *" : ""));
+   MakeButton("e_" + name, val, 320, y - 2, 160, 20, C'50,50,65', pg);
+}
+
+void RowBool(string name, bool v, int y, int pg, bool rst = false)
+{
+   RowButton(name, v ? "ON" : "OFF", y, pg, rst);
+   ObjectSetInteger(0, P + "e_" + name, OBJPROP_BGCOLOR, v ? C'30,110,60' : C'70,70,80');
+}
+
+void Legend(int y, int pg)
+{
+   string n = "legend" + IntegerToString(pg);
+   MakeLabel(n, 12, y, pg);
+   ObjectSetString(0, P + n, OBJPROP_TEXT, "* = restart EA to apply");
+   ObjectSetInteger(0, P + n, OBJPROP_COLOR, clrOrange);
+}
+
+//+------------------------------------------------------------------+
+// Pages
+//+------------------------------------------------------------------+
+void PageMain()
+{
+   int pg = 1;
+   MakeButton("buy", "BUY", 10, 58, 60, 24, clrSeaGreen, pg);
+   MakeButton("sell", "SELL", 76, 58, 60, 24, clrFireBrick, pg);
+   MakeButton("close", "CLOSE", 142, 58, 70, 24, clrDimGray, pg);
+   MakeButton("resume", "RESUME", 218, 58, 75, 24, clrSteelBlue, pg);
+   MakeButton("unlock", "UNLOCK", 301, 58, 75, 24, clrDarkOrange, pg);
+   for(int i = 1; i <= 16; i++)
+      MakeLabel("l" + IntegerToString(i), 10, 92 + (i - 1) * 20, pg);
+}
+
+void PageStrategy()
+{
+   int pg = 2;
+   RowButton("TradeMode", TradeModeText(), 60, pg, true);
+   RowButton("FirstPosDir", FirstPosDirText(), 84, pg);
+   Legend(114, pg);
+}
+
+void PageLots()
+{
+   int pg = 3;
+   RowButton("LotMode", LotModeText(), 60, pg);
+   RowEdit("LotsInit", NumText(LotsInit), 84, pg);
+   RowEdit("BalancePerStep", NumText(BalancePerStep), 108, pg);
+   RowEdit("LotPerStep", NumText(LotPerStep), 132, pg);
+   RowBool("ScaleByFirstLot", ScaleByFirstLot, 156, pg);
+}
+
+void PageBasket()
+{
+   int pg = 4;
+   RowEdit("BasketTPMoney", NumText(BasketTPMoney), 60, pg);
+   RowEdit("MaxLayers", IntegerToString(MaxLayers), 84, pg);
+   RowEdit("MaxTotalLots", NumText(MaxTotalLots), 108, pg);
+   RowBool("UseMarginBoost", UseMarginBoost, 132, pg);
+   RowEdit("MarginBoostLevel", NumText(MarginBoostLevel), 156, pg);
+   RowEdit("MarginBoostFactor", NumText(MarginBoostFactor), 180, pg);
+   RowBool("UseHedgeStopOnMargin", UseHedgeStopOnMargin, 204, pg);
+   RowEdit("HedgeStopMarginLevel", NumText(HedgeStopMarginLevel), 228, pg);
+}
+
+void PageHedge()
+{
+   int pg = 5;
+   RowButton("HedgeEMATF", TFText((int)GVGetL("HedgeEMATF", (long)HedgeEMATF)), 60, pg, true);
+   RowEdit("HedgeEMAPeriod", IntegerToString((int)GVGetL("HedgeEMAPeriod", HedgeEMAPeriod)), 84, pg, true);
+   RowEdit("Step1_Layers", IntegerToString(Step1_Layers), 108, pg);
+   RowEdit("Step1_Distance", IntegerToString(Step1_Distance), 132, pg);
+   RowEdit("Step2_Layers", IntegerToString(Step2_Layers), 156, pg);
+   RowEdit("Step2_Distance", IntegerToString(Step2_Distance), 180, pg);
+   RowEdit("Step3_Distance", IntegerToString(Step3_Distance), 204, pg);
+   RowEdit("HedgeTargetPoint", IntegerToString(HedgeTargetPoint), 228, pg);
+   Legend(258, pg);
+}
+
+void PageCross()
+{
+   int pg = 6;
+   RowButton("CrossTF", TFText((int)GVGetL("CrossTF", (long)CrossTF)), 60, pg, true);
+   RowEdit("CrossEMAPeriod", IntegerToString((int)GVGetL("CrossEMAPeriod", CrossEMAPeriod)), 84, pg, true);
+   RowBool("UseCrossTrendFilter", GVGetB("UseCrossTrendFilter", UseCrossTrendFilter), 108, pg, true);
+   RowButton("CrossTrendTF", TFText((int)GVGetL("CrossTrendTF", (long)CrossTrendTF)), 132, pg, true);
+   RowEdit("CrossTrendPeriod", IntegerToString((int)GVGetL("CrossTrendPeriod", CrossTrendPeriod)), 156, pg, true);
+   RowEdit("CrossTargetPoint", IntegerToString(CrossTargetPoint), 180, pg);
+   RowBool("UseCrossMinDistance", UseCrossMinDistance, 204, pg);
+   RowEdit("CrossMinDistance", IntegerToString(CrossMinDistance), 228, pg);
+   RowBool("UseCrossMinTime", UseCrossMinTime, 252, pg);
+   RowEdit("CrossMinMinutes", IntegerToString(CrossMinMinutes), 276, pg);
+   Legend(306, pg);
+}
+
+void PageSession()
+{
+   int pg = 7;
+   RowBool("UseSessionFilter", UseSessionFilter, 60, pg);
+   RowEdit("Session1StartHour", IntegerToString(Session1StartHour), 84, pg);
+   RowEdit("Session1StartMin", IntegerToString(Session1StartMin), 108, pg);
+   RowEdit("Session1EndHour", IntegerToString(Session1EndHour), 132, pg);
+   RowEdit("Session1EndMin", IntegerToString(Session1EndMin), 156, pg);
+   RowEdit("Session2StartHour", IntegerToString(Session2StartHour), 180, pg);
+   RowEdit("Session2StartMin", IntegerToString(Session2StartMin), 204, pg);
+   RowEdit("Session2EndHour", IntegerToString(Session2EndHour), 228, pg);
+   RowEdit("Session2EndMin", IntegerToString(Session2EndMin), 252, pg);
+}
+
+void PageRisk()
+{
+   int pg = 8;
+   RowEdit("DailyProfitMoney", NumText(DailyProfitMoney), 60, pg);
+   RowEdit("DailyProfitPercent", NumText(DailyProfitPercent), 84, pg);
+   RowBool("HaltAfterDailyTarget", HaltAfterDailyTarget, 108, pg);
+   RowEdit("MaxLossMoney", NumText(MaxLossMoney), 132, pg);
+   RowEdit("MaxLossPercent", NumText(MaxLossPercent), 156, pg);
+   RowEdit("DailyLossLimit", NumText(DailyLossLimit), 180, pg);
+   RowEdit("MinEquity", NumText(MinEquity), 204, pg);
+   RowBool("UseEmergencyClose", UseEmergencyClose, 228, pg);
+   RowEdit("EmergencyMarginLevel", NumText(EmergencyMarginLevel), 252, pg);
+   RowBool("HaltAfterRiskClose", HaltAfterRiskClose, 276, pg);
+   RowEdit("MaxDrawdownPercent", NumText(MaxDrawdownPercent), 300, pg);
+   RowButton("MaxDrawdownPeriod", DDPeriodText(), 324, pg);
+   RowBool("SaveDDReport", SaveDDReport, 348, pg);
+   RowBool("UseMarginLock", UseMarginLock, 372, pg);
+   RowEdit("MarginLockLevel", NumText(MarginLockLevel), 396, pg);
+}
+
+void PageSystem()
+{
+   int pg = 9;
+   RowEdit("MaxSpreadPoints", IntegerToString(MaxSpreadPoints), 60, pg);
+   RowEdit("MinMarginLevel", NumText(MinMarginLevel), 84, pg);
+   RowEdit("Slippage", IntegerToString(Slippage), 108, pg);
+   RowEdit("ID", IntegerToString((int)GVGetL("ID", ID)), 132, pg, true);
+   RowBool("UseAlert", UseAlert, 156, pg);
+   RowBool("UsePush", UsePush, 180, pg);
+   RowBool("AutoNotify", AutoNotify, 204, pg);
+   RowEdit("PanelX", IntegerToString(PanelX), 228, pg);
+   RowEdit("PanelY", IntegerToString(PanelY), 252, pg);
+   RowButton("BELineColor", ColorText(BELineColor), 276, pg);
+   Legend(306, pg);
+}
+
+void CreatePage(int pg)
+{
+   if(pg == 1) PageMain();
+   else if(pg == 2) PageStrategy();
+   else if(pg == 3) PageLots();
+   else if(pg == 4) PageBasket();
+   else if(pg == 5) PageHedge();
+   else if(pg == 6) PageCross();
+   else if(pg == 7) PageSession();
+   else if(pg == 8) PageRisk();
+   else if(pg == 9) PageSystem();
+}
+
+void RebuildPage(int pg)
+{
+   for(int i = 0; i < ArraySize(g_names); i++)
+   {
+      if(g_page[i] == pg)
+      {
+         ObjectDelete(0, g_names[i]);
+         int n = ArraySize(g_names);
+         for(int j = i; j < n - 1; j++)
+         {
+            g_names[j] = g_names[j + 1]; g_ox[j] = g_ox[j + 1];
+            g_oy[j] = g_oy[j + 1];       g_page[j] = g_page[j + 1];
+         }
+         ArrayResize(g_names, n - 1);
+         ArrayResize(g_ox, n - 1);
+         ArrayResize(g_oy, n - 1);
+         ArrayResize(g_page, n - 1);
+         i--;
+      }
+   }
+   CreatePage(pg);
+   MoveAll();
+}
+
+//+------------------------------------------------------------------+
+// Panel creation, tabs, dragging
+//+------------------------------------------------------------------+
+void CreatePanel()
+{
+   ArrayResize(g_names, 0);
+   ArrayResize(g_ox, 0);
+   ArrayResize(g_oy, 0);
+   ArrayResize(g_page, 0);
+   InitLists();
+
+   string bg = P + "bg";
+   ObjectCreate(0, bg, OBJ_RECTANGLE_LABEL, 0, 0, 0);
+   ObjectSetInteger(0, bg, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+   ObjectSetInteger(0, bg, OBJPROP_XDISTANCE, g_px);
+   ObjectSetInteger(0, bg, OBJPROP_YDISTANCE, g_py);
+   ObjectSetInteger(0, bg, OBJPROP_XSIZE, PANEL_W);
+   ObjectSetInteger(0, bg, OBJPROP_YSIZE, PANEL_H);
+   ObjectSetInteger(0, bg, OBJPROP_BGCOLOR, C'30,30,40');
+   ObjectSetInteger(0, bg, OBJPROP_BORDER_TYPE, BORDER_FLAT);
+   ObjectSetInteger(0, bg, OBJPROP_SELECTABLE, true);
+   ObjectSetInteger(0, bg, OBJPROP_SELECTED, false);
+   ObjectSetString(0, bg, OBJPROP_TOOLTIP, "Drag me");
+   RegItem(bg, 0, 0, 0);
+
+   MakeLabel("title", 10, 6, 0);
+   ObjectSetString(0, P + "title", OBJPROP_TEXT, "ZYNOX v2.10 | Mode " + IntegerToString((int)TradeMode));
+   ObjectSetInteger(0, P + "title", OBJPROP_COLOR, clrSilver);
+
+   int tw = (PANEL_W - 16) / TAB_COUNT;
+   for(int i = 0; i < TAB_COUNT; i++)
+      MakeButton("tab" + IntegerToString(i), TabName(i), 8 + i * tw, 28, tw - 2, 22, C'50,50,65', 0);
+
+   MakeLabel("status", 10, PANEL_H - 20, 0);
+   ObjectSetInteger(0, P + "status", OBJPROP_COLOR, clrSilver);
+
+   for(int pg = 1; pg <= 9; pg++) CreatePage(pg);
+   SwitchTab(0);
+}
+
+void SwitchTab(int t)
+{
+   g_tab = t;
+   for(int i = 0; i < TAB_COUNT; i++)
+   {
+      string n = P + "tab" + IntegerToString(i);
+      ObjectSetInteger(0, n, OBJPROP_BGCOLOR, (i == t) ? C'70,110,180' : C'50,50,65');
+   }
+   MoveAll();
+}
+
+void MoveAll()
+{
+   for(int i = 0; i < ArraySize(g_names); i++)
+   {
+      bool vis = (g_page[i] == 0 || g_page[i] == g_tab + 1);
+      ObjectSetInteger(0, g_names[i], OBJPROP_XDISTANCE, g_px + g_ox[i]);
+      ObjectSetInteger(0, g_names[i], OBJPROP_YDISTANCE, vis ? g_py + g_oy[i] : -10000);
+   }
+   ChartRedraw();
+}
+
+//+------------------------------------------------------------------+
+// Settings event handlers
+//+------------------------------------------------------------------+
+void OnControlClick(string name)
+{
+   ObjectSetInteger(0, P + "e_" + name, OBJPROP_STATE, false);
+   bool restart = false;
+   bool known = true;
+   if(name=="TradeMode") { int cur = (int)GVGetL("TradeMode", (long)TradeMode); GVSetL("TradeMode", (cur % 4) + 1); restart = true; }
+   else if(name=="FirstPosDir") { FirstPosDir = (FirstPosDir == FIRST_AGAINST_EMA) ? FIRST_WITH_EMA : FIRST_AGAINST_EMA; GVSetL("FirstPosDir", (long)FirstPosDir); }
+   else if(name=="LotMode") { LotMode = (LotMode == LOT_MANUAL) ? LOT_BY_BALANCE : LOT_MANUAL; GVSetL("LotMode", (long)LotMode); }
+   else if(name=="ScaleByFirstLot") { ScaleByFirstLot = !ScaleByFirstLot; GVSetB("ScaleByFirstLot", ScaleByFirstLot); }
+   else if(name=="UseMarginBoost") { UseMarginBoost = !UseMarginBoost; GVSetB("UseMarginBoost", UseMarginBoost); }
+   else if(name=="UseHedgeStopOnMargin") { UseHedgeStopOnMargin = !UseHedgeStopOnMargin; GVSetB("UseHedgeStopOnMargin", UseHedgeStopOnMargin); }
+   else if(name=="HedgeEMATF") { int cur = (int)GVGetL("HedgeEMATF", (long)HedgeEMATF); GVSetL("HedgeEMATF", NextTF(cur)); restart = true; }
+   else if(name=="CrossTF") { int cur = (int)GVGetL("CrossTF", (long)CrossTF); GVSetL("CrossTF", NextTF(cur)); restart = true; }
+   else if(name=="UseCrossTrendFilter") { bool cur = GVGetB("UseCrossTrendFilter", UseCrossTrendFilter); GVSetB("UseCrossTrendFilter", !cur); restart = true; }
+   else if(name=="CrossTrendTF") { int cur = (int)GVGetL("CrossTrendTF", (long)CrossTrendTF); GVSetL("CrossTrendTF", NextTF(cur)); restart = true; }
+   else if(name=="UseCrossMinDistance") { UseCrossMinDistance = !UseCrossMinDistance; GVSetB("UseCrossMinDistance", UseCrossMinDistance); }
+   else if(name=="UseCrossMinTime") { UseCrossMinTime = !UseCrossMinTime; GVSetB("UseCrossMinTime", UseCrossMinTime); }
+   else if(name=="UseSessionFilter") { UseSessionFilter = !UseSessionFilter; GVSetB("UseSessionFilter", UseSessionFilter); }
+   else if(name=="HaltAfterDailyTarget") { HaltAfterDailyTarget = !HaltAfterDailyTarget; GVSetB("HaltAfterDailyTarget", HaltAfterDailyTarget); }
+   else if(name=="UseEmergencyClose") { UseEmergencyClose = !UseEmergencyClose; GVSetB("UseEmergencyClose", UseEmergencyClose); }
+   else if(name=="HaltAfterRiskClose") { HaltAfterRiskClose = !HaltAfterRiskClose; GVSetB("HaltAfterRiskClose", HaltAfterRiskClose); }
+   else if(name=="MaxDrawdownPeriod") { MaxDrawdownPeriod = (ENUM_DD_PERIOD)(((int)MaxDrawdownPeriod + 1) % 3); GVSetL("MaxDrawdownPeriod", (long)MaxDrawdownPeriod); }
+   else if(name=="SaveDDReport") { SaveDDReport = !SaveDDReport; GVSetB("SaveDDReport", SaveDDReport); }
+   else if(name=="UseMarginLock") { UseMarginLock = !UseMarginLock; GVSetB("UseMarginLock", UseMarginLock); }
+   else if(name=="UseAlert") { UseAlert = !UseAlert; GVSetB("UseAlert", UseAlert); }
+   else if(name=="UsePush") { UsePush = !UsePush; GVSetB("UsePush", UsePush); }
+   else if(name=="AutoNotify") { AutoNotify = !AutoNotify; GVSetB("AutoNotify", AutoNotify); }
+   else if(name=="BELineColor") { BELineColor = NextColor(BELineColor); GVSetL("BELineColor", (long)BELineColor); ObjectSetInteger(0, P + "BE", OBJPROP_COLOR, BELineColor); }
+   else known = false;
+   if(!known) return;
+   g_rebuildPage = g_tab + 1;
+   SetStatus("Saved: " + name + (restart ? "  * restart EA to apply" : ""), restart ? clrOrange : clrLime);
+}
+
+void OnControlEdit(string name)
+{
+   string txt = ObjectGetString(0, P + "e_" + name, OBJPROP_TEXT);
+   double v = StringToDouble(txt);
+   int iv = (int)v;
+   bool restart = false;
+   bool known = true;
+   bool ok = true;
+   if(name=="LotsInit") { ok = v > 0; if(ok) { LotsInit = v; GVSetD("LotsInit", v); } }
+   else if(name=="BalancePerStep") { ok = v > 0; if(ok) { BalancePerStep = v; GVSetD("BalancePerStep", v); } }
+   else if(name=="LotPerStep") { ok = v > 0; if(ok) { LotPerStep = v; GVSetD("LotPerStep", v); } }
+   else if(name=="BasketTPMoney") { ok = v > 0; if(ok) { BasketTPMoney = v; GVSetD("BasketTPMoney", v); } }
+   else if(name=="MaxLayers") { ok = iv >= 0; if(ok) { MaxLayers = iv; GVSetL("MaxLayers", iv); } }
+   else if(name=="MaxTotalLots") { ok = v >= 0; if(ok) { MaxTotalLots = v; GVSetD("MaxTotalLots", v); } }
+   else if(name=="MarginBoostLevel") { ok = v > 0; if(ok) { MarginBoostLevel = v; GVSetD("MarginBoostLevel", v); } }
+   else if(name=="MarginBoostFactor") { ok = v > 0; if(ok) { MarginBoostFactor = v; GVSetD("MarginBoostFactor", v); } }
+   else if(name=="HedgeStopMarginLevel") { ok = v > 0; if(ok) { HedgeStopMarginLevel = v; GVSetD("HedgeStopMarginLevel", v); } }
+   else if(name=="HedgeEMAPeriod") { ok = iv > 0; if(ok) { GVSetL("HedgeEMAPeriod", iv); restart = true; } }
+   else if(name=="Step1_Layers") { ok = iv >= 0; if(ok) { Step1_Layers = iv; GVSetL("Step1_Layers", iv); } }
+   else if(name=="Step1_Distance") { ok = iv > 0; if(ok) { Step1_Distance = iv; GVSetL("Step1_Distance", iv); } }
+   else if(name=="Step2_Layers") { ok = iv >= 0; if(ok) { Step2_Layers = iv; GVSetL("Step2_Layers", iv); } }
+   else if(name=="Step2_Distance") { ok = iv > 0; if(ok) { Step2_Distance = iv; GVSetL("Step2_Distance", iv); } }
+   else if(name=="Step3_Distance") { ok = iv > 0; if(ok) { Step3_Distance = iv; GVSetL("Step3_Distance", iv); } }
+   else if(name=="HedgeTargetPoint") { ok = iv > 0; if(ok) { HedgeTargetPoint = iv; GVSetL("HedgeTargetPoint", iv); } }
+   else if(name=="CrossEMAPeriod") { ok = iv > 0; if(ok) { GVSetL("CrossEMAPeriod", iv); restart = true; } }
+   else if(name=="CrossTrendPeriod") { ok = iv > 0; if(ok) { GVSetL("CrossTrendPeriod", iv); restart = true; } }
+   else if(name=="CrossTargetPoint") { ok = iv > 0; if(ok) { CrossTargetPoint = iv; GVSetL("CrossTargetPoint", iv); } }
+   else if(name=="CrossMinDistance") { ok = iv >= 0; if(ok) { CrossMinDistance = iv; GVSetL("CrossMinDistance", iv); } }
+   else if(name=="CrossMinMinutes") { ok = iv >= 0; if(ok) { CrossMinMinutes = iv; GVSetL("CrossMinMinutes", iv); } }
+   else if(name=="Session1StartHour") { ok = iv >= 0 && iv <= 23; if(ok) { Session1StartHour = iv; GVSetL("Session1StartHour", iv); } }
+   else if(name=="Session1StartMin") { ok = iv >= 0 && iv <= 59; if(ok) { Session1StartMin = iv; GVSetL("Session1StartMin", iv); } }
+   else if(name=="Session1EndHour") { ok = iv >= 0 && iv <= 23; if(ok) { Session1EndHour = iv; GVSetL("Session1EndHour", iv); } }
+   else if(name=="Session1EndMin") { ok = iv >= 0 && iv <= 59; if(ok) { Session1EndMin = iv; GVSetL("Session1EndMin", iv); } }
+   else if(name=="Session2StartHour") { ok = iv >= 0 && iv <= 23; if(ok) { Session2StartHour = iv; GVSetL("Session2StartHour", iv); } }
+   else if(name=="Session2StartMin") { ok = iv >= 0 && iv <= 59; if(ok) { Session2StartMin = iv; GVSetL("Session2StartMin", iv); } }
+   else if(name=="Session2EndHour") { ok = iv >= 0 && iv <= 23; if(ok) { Session2EndHour = iv; GVSetL("Session2EndHour", iv); } }
+   else if(name=="Session2EndMin") { ok = iv >= 0 && iv <= 59; if(ok) { Session2EndMin = iv; GVSetL("Session2EndMin", iv); } }
+   else if(name=="DailyProfitMoney") { ok = v >= 0; if(ok) { DailyProfitMoney = v; GVSetD("DailyProfitMoney", v); } }
+   else if(name=="DailyProfitPercent") { ok = v >= 0; if(ok) { DailyProfitPercent = v; GVSetD("DailyProfitPercent", v); } }
+   else if(name=="MaxLossMoney") { ok = v >= 0; if(ok) { MaxLossMoney = v; GVSetD("MaxLossMoney", v); } }
+   else if(name=="MaxLossPercent") { ok = v >= 0; if(ok) { MaxLossPercent = v; GVSetD("MaxLossPercent", v); } }
+   else if(name=="DailyLossLimit") { ok = v >= 0; if(ok) { DailyLossLimit = v; GVSetD("DailyLossLimit", v); } }
+   else if(name=="MinEquity") { ok = v >= 0; if(ok) { MinEquity = v; GVSetD("MinEquity", v); } }
+   else if(name=="EmergencyMarginLevel") { ok = v > 0 && (!UseMarginLock || !UseEmergencyClose || MarginLockLevel > v); if(ok) { EmergencyMarginLevel = v; GVSetD("EmergencyMarginLevel", v); } }
+   else if(name=="MaxDrawdownPercent") { ok = v >= 0; if(ok) { MaxDrawdownPercent = v; GVSetD("MaxDrawdownPercent", v); } }
+   else if(name=="MarginLockLevel") { ok = v > 0 && (!UseMarginLock || !UseEmergencyClose || v > EmergencyMarginLevel); if(ok) { MarginLockLevel = v; GVSetD("MarginLockLevel", v); } }
+   else if(name=="MaxSpreadPoints") { ok = iv >= 0; if(ok) { MaxSpreadPoints = iv; GVSetL("MaxSpreadPoints", iv); } }
+   else if(name=="MinMarginLevel") { ok = v >= 0; if(ok) { MinMarginLevel = v; GVSetD("MinMarginLevel", v); } }
+   else if(name=="Slippage") { ok = iv >= 0; if(ok) { Slippage = iv; GVSetL("Slippage", iv); trade.SetDeviationInPoints(Slippage); } }
+   else if(name=="ID") { ok = iv > 0; if(ok) { GVSetL("ID", iv); restart = true; } }
+   else if(name=="PanelX") { ok = iv >= 0; if(ok) { PanelX = iv; GVSetL("PanelX", iv); g_px = iv; GlobalVariableSet(K + "X", g_px); } }
+   else if(name=="PanelY") { ok = iv >= 0; if(ok) { PanelY = iv; GVSetL("PanelY", iv); g_py = iv; GlobalVariableSet(K + "Y", g_py); } }
+   else known = false;
+   if(!known) return;
+   if(!ok) SetStatus("Invalid value: " + name, clrTomato);
+   else SetStatus("Saved: " + name + (restart ? "  * restart EA to apply" : ""), restart ? clrOrange : clrLime);
+   g_rebuildPage = g_tab + 1;
+}
+
+//+------------------------------------------------------------------+
+// Chart events
+//+------------------------------------------------------------------+
 void OnChartEvent(const int id, const long &lparam, const double &dparam, const string &sparam)
 {
-   if(id == CHARTEVENT_OBJECT_DRAG && sparam == P + "bg")
+   if(id == CHARTEVENT_OBJECT_DRAG)
    {
+      if(StringFind(sparam, P) != 0) return;
+      if(sparam != P + "bg") { MoveAll(); return; }
       g_px = (int)ObjectGetInteger(0, P + "bg", OBJPROP_XDISTANCE);
       g_py = (int)ObjectGetInteger(0, P + "bg", OBJPROP_YDISTANCE);
       ObjectSetInteger(0, P + "bg", OBJPROP_SELECTED, false);
       GlobalVariableSet(K + "X", g_px);
       GlobalVariableSet(K + "Y", g_py);
+      PanelX = g_px; PanelY = g_py;
+      GVSetL("PanelX", g_px); GVSetL("PanelY", g_py);
       MoveAll();
       return;
    }
+   if(id == CHARTEVENT_OBJECT_END_EDIT)
+   {
+      if(StringFind(sparam, P + "e_") == 0)
+         OnControlEdit(StringSubstr(sparam, StringLen(P + "e_")));
+      return;
+   }
    if(id != CHARTEVENT_OBJECT_CLICK) return;
-   
+   if(StringFind(sparam, P + "tab") == 0)
+   {
+      int t = (int)StringToInteger(StringSubstr(sparam, StringLen(P + "tab")));
+      if(t >= 0 && t < TAB_COUNT) SwitchTab(t);
+      return;
+   }
+   if(StringFind(sparam, P + "e_") == 0)
+   {
+      OnControlClick(StringSubstr(sparam, StringLen(P + "e_")));
+      return;
+   }
    if(sparam == P + "buy" || sparam == P + "sell")
    {
       ObjectSetInteger(0, sparam, OBJPROP_STATE, false);
@@ -1382,7 +1914,5 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
       g_status = "Resumed";
       Run();
    }
-
 }
 //+------------------------------------------------------------------+
-
